@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Conan Streams" />
+  <meta name="theme-color" content="#080810" />
+  <title>Conan Gray — Stream Tracker</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+
+    :root {
+      --bg: #080810;
+      --card: #0e0e1a;
+      --card2: #12121f;
+      --border: #1e1e30;
+      --accent: #c8b4e8;
+      --accent2: #9b7fd4;
+      --accent3: #6b5b95;
+      --text: #f0eef8;
+      --muted: #6b6880;
+      --green: #7ec8a0;
+      --red: #e88888;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      background: var(--bg); color: var(--text);
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh; min-height: 100dvh;
+      padding-bottom: calc(80px + var(--safe-bottom));
+      overscroll-behavior: none;
+    }
+
+    header {
+      background: linear-gradient(180deg, #0d0d1e 0%, #080810 100%);
+      border-bottom: 1px solid var(--border);
+      padding: calc(16px + var(--safe-top)) 20px 14px;
+      position: sticky; top: 0; z-index: 20;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .logo-wrap { display: flex; align-items: center; gap: 10px; }
+    .logo-dot { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, var(--accent3), var(--accent)); display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
+    .logo-text { font-size: 11px; color: var(--accent); letter-spacing: 2px; text-transform: uppercase; font-weight: 600; }
+    .header-title { font-size: 18px; font-weight: 800; letter-spacing: -0.5px; }
+
+    .btn-primary { background: linear-gradient(135deg, var(--accent3), var(--accent2)); color: #fff; border: none; border-radius: 20px; padding: 9px 18px; font-weight: 700; font-size: 13px; cursor: pointer; font-family: inherit; transition: opacity 0.15s, transform 0.15s; }
+    .btn-primary:active { opacity: 0.8; transform: scale(0.96); }
+    .btn-back { background: var(--card2); color: var(--muted); border: 1px solid var(--border); border-radius: 20px; padding: 9px 18px; font-size: 13px; cursor: pointer; font-family: inherit; font-weight: 500; }
+
+    main { padding: 16px 20px; }
+
+    /* SYNC BAR */
+    .sync-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 14px; margin-bottom: 14px;
+      gap: 10px;
+    }
+    .sync-info { font-size: 11px; color: var(--muted); line-height: 1.5; }
+    .sync-info strong { color: var(--accent); font-weight: 600; }
+    .btn-sync {
+      background: linear-gradient(135deg, var(--accent3), var(--accent2));
+      color: #fff; border: none; border-radius: 8px; padding: 8px 14px;
+      font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit;
+      white-space: nowrap; flex-shrink: 0; transition: opacity 0.15s;
+    }
+    .btn-sync:disabled { opacity: 0.5; cursor: default; }
+    .btn-sync:not(:disabled):active { opacity: 0.8; }
+    .spin { display: inline-block; animation: spin 1s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* HERO */
+    .hero { background: linear-gradient(135deg, #1a1030 0%, #0e0e1a 60%, #080810 100%); border: 1px solid #2a1f45; border-radius: 16px; padding: 20px; margin-bottom: 16px; position: relative; overflow: hidden; }
+    .hero::before { content: ''; position: absolute; top: -40px; right: -40px; width: 160px; height: 160px; border-radius: 50%; background: radial-gradient(circle, #6b5b9520 0%, transparent 70%); }
+    .hero-label { font-size: 10px; color: var(--accent); letter-spacing: 3px; text-transform: uppercase; font-weight: 600; margin-bottom: 6px; }
+    .hero-number { font-size: 36px; font-weight: 900; letter-spacing: -2px; color: var(--text); line-height: 1; }
+    .hero-sub { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .hero-row { display: flex; gap: 16px; margin-top: 14px; }
+    .hero-stat-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+    .hero-stat-value { font-size: 14px; font-weight: 700; color: var(--accent); margin-top: 2px; }
+
+    /* TABS */
+    .tabs { display: flex; gap: 6px; margin-bottom: 14px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab { background: var(--card2); border: 1px solid var(--border); border-radius: 20px; padding: 7px 14px; font-size: 12px; color: var(--muted); cursor: pointer; white-space: nowrap; font-family: inherit; font-weight: 500; transition: all 0.15s; }
+    .tab.active { background: linear-gradient(135deg, var(--accent3), var(--accent2)); color: #fff; border-color: transparent; font-weight: 700; }
+
+    /* SEARCH */
+    .search-wrap { position: relative; margin-bottom: 14px; }
+    .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 14px; pointer-events: none; }
+    #search-input { width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 11px 12px 11px 36px; color: var(--text); font-size: 14px; font-family: inherit; outline: none; }
+    #search-input::placeholder { color: var(--muted); }
+
+    /* SONG CARDS */
+    .song-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; cursor: pointer; display: flex; align-items: center; gap: 12px; transition: background 0.15s, transform 0.1s; position: relative; overflow: hidden; }
+    .song-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: 12px 0 0 12px; }
+    .song-card:active { background: var(--card2); transform: scale(0.99); }
+    .song-rank { font-size: 11px; font-weight: 700; color: var(--muted); width: 20px; text-align: center; flex-shrink: 0; }
+    .song-info { flex: 1; min-width: 0; }
+    .song-title { font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .song-album { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .song-right { text-align: right; flex-shrink: 0; }
+    .song-streams { font-size: 16px; font-weight: 800; letter-spacing: -0.5px; }
+    .song-daily { font-size: 11px; font-weight: 600; margin-top: 2px; }
+
+    .milestone-badge { display: inline-block; background: #2a1f45; border: 1px solid var(--accent3); border-radius: 20px; padding: 2px 10px; font-size: 10px; color: var(--accent); font-weight: 600; letter-spacing: 0.5px; margin-top: 4px; }
+
+    /* DETAIL */
+    .stats-row { display: flex; gap: 8px; margin-bottom: 16px; }
+    .stat-box { flex: 1; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 10px; text-align: center; }
+    .stat-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+    .stat-value { font-size: 18px; font-weight: 800; margin-top: 4px; color: var(--accent); }
+    .stat-sub { font-size: 10px; color: #333; margin-top: 2px; }
+    .section-label { font-size: 10px; color: var(--accent); letter-spacing: 3px; text-transform: uppercase; font-weight: 600; margin-bottom: 10px; }
+
+    .update-box { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-top: 20px; }
+    .field-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; font-weight: 600; }
+
+    input, input[type=date] { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 11px 12px; color: var(--text); font-size: 13px; font-family: inherit; outline: none; -webkit-appearance: none; }
+    input:focus { border-color: var(--accent3); }
+    input[type=date]::-webkit-calendar-picker-indicator { filter: invert(0.4) sepia(1) hue-rotate(220deg); }
+
+    .input-row { display: flex; gap: 8px; margin-bottom: 10px; }
+    .input-row > div { flex: 1; }
+
+    .btn-save { width: 100%; border: none; border-radius: 8px; padding: 13px; font-weight: 700; font-size: 13px; cursor: pointer; font-family: inherit; background: linear-gradient(135deg, var(--accent3), var(--accent2)); color: #fff; transition: opacity 0.15s; }
+    .btn-save:active { opacity: 0.85; }
+
+    .history-item { display: flex; justify-content: space-between; align-items: center; padding: 11px 0; border-bottom: 1px solid #111120; }
+    .history-date { font-size: 12px; color: var(--muted); }
+    .history-right { text-align: right; }
+    .history-streams { font-size: 14px; font-weight: 700; }
+    .history-diff { font-size: 11px; font-weight: 600; }
+
+    .btn-delete { width: 100%; background: transparent; color: #e8888833; border: 1px solid #e8888822; border-radius: 10px; padding: 12px; margin-top: 24px; font-size: 12px; cursor: pointer; font-family: inherit; transition: all 0.2s; }
+    .btn-delete:active { color: var(--red); border-color: #e8888866; }
+
+    .add-desc { font-size: 12px; color: var(--muted); margin-bottom: 20px; line-height: 1.6; }
+    .add-field { margin-bottom: 14px; }
+    .add-field label { font-size: 10px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; display: block; margin-bottom: 5px; font-weight: 600; }
+
+    /* BAR CHART */
+    .bar-chart-wrap { margin-top: 16px; }
+    .bar-chart { display: flex; align-items: flex-end; gap: 5px; height: 70px; }
+    .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; }
+    .bar { width: 100%; border-radius: 3px 3px 0 0; min-height: 2px; transition: height 0.4s ease; }
+    .bar-date { font-size: 9px; color: var(--muted); transform: rotate(-40deg); transform-origin: top center; margin-top: 6px; white-space: nowrap; }
+
+    /* TOAST */
+    #toast { position: fixed; bottom: calc(24px + var(--safe-bottom)); left: 50%; transform: translateX(-50%) translateY(10px); background: linear-gradient(135deg, var(--accent3), var(--accent2)); color: #fff; padding: 10px 22px; border-radius: 20px; font-size: 13px; font-weight: 700; z-index: 100; opacity: 0; pointer-events: none; white-space: nowrap; transition: opacity 0.2s, transform 0.2s; }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .footer-credit { text-align: center; padding: 24px 20px 8px; font-size: 11px; color: var(--muted); letter-spacing: 0.5px; }
+    .footer-credit span { color: var(--accent2); font-weight: 600; }
+
+    /* INSTALL BANNER */
+    #install-banner { display: none; position: fixed; bottom: calc(16px + var(--safe-bottom)); left: 16px; right: 16px; background: #1a1030; border: 1px solid #2a1f45; border-radius: 14px; padding: 14px 16px; z-index: 50; flex-direction: row; align-items: center; gap: 12px; }
+    #install-banner.show { display: flex; }
+    #install-banner p { flex: 1; font-size: 12px; color: var(--muted); line-height: 1.5; }
+    #install-banner strong { color: var(--text); }
+    #btn-install { background: linear-gradient(135deg, var(--accent3), var(--accent2)); color: #fff; border: none; border-radius: 8px; padding: 8px 14px; font-weight: 700; font-size: 12px; cursor: pointer; font-family: inherit; white-space: nowrap; }
+    #btn-dismiss { background: none; border: none; color: var(--muted); font-size: 18px; cursor: pointer; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo-wrap">
+    <div class="logo-dot">🌙</div>
+    <div>
+      <div class="logo-text">Conan Gray</div>
+      <div class="header-title" id="header-title">Stream Tracker</div>
+    </div>
+  </div>
+  <div id="header-btn"></div>
+</header>
+
+<main id="main"></main>
+<div id="toast"></div>
+
+<div id="install-banner">
+  <p><strong>Instalar como app</strong><br>Adicione à tela inicial.</p>
+  <button id="btn-install">Instalar</button>
+  <button id="btn-dismiss">✕</button>
+</div>
+
+<script>
+// ── PWA ───────────────────────────────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  const sw = `self.addEventListener('install',e=>self.skipWaiting());self.addEventListener('fetch',e=>e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).catch(()=>new Response('',{status:503})))))`;
+  navigator.serviceWorker.register(URL.createObjectURL(new Blob([sw],{type:'application/javascript'}))).catch(()=>{});
+}
+const manifest={name:"Conan Gray — Stream Tracker",short_name:"Conan Streams",display:"standalone",background_color:"#080810",theme_color:"#080810",icons:[{src:"data:image/svg+xml,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="100" fill="#080810"/><circle cx="256" cy="256" r="200" fill="none" stroke="#c8b4e8" stroke-width="24"/><text x="256" y="310" font-size="160" text-anchor="middle" fill="#c8b4e8">🌙</text></svg>`),sizes:"512x512",type:"image/svg+xml",purpose:"any maskable"}]};
+const mLink=document.createElement('link');mLink.rel='manifest';mLink.href=URL.createObjectURL(new Blob([JSON.stringify(manifest)],{type:'application/manifest+json'}));document.head.appendChild(mLink);
+
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;document.getElementById('install-banner').classList.add('show');});
+document.getElementById('btn-install').onclick=()=>{if(deferredPrompt){deferredPrompt.prompt();deferredPrompt.userChoice.then(()=>{deferredPrompt=null;document.getElementById('install-banner').classList.remove('show');})}};
+document.getElementById('btn-dismiss').onclick=()=>document.getElementById('install-banner').classList.remove('show');
+
+// ── STORAGE & STATE ───────────────────────────────────────────────────────
+const STORAGE_KEY = "conan_streams_v2";
+const TODAY = new Date().toISOString().split("T")[0];
+
+const ALBUM_MAP = {
+  "Heather":"Kid Krow","Maniac":"Kid Krow","Wish You Were Sober":"Kid Krow","Family Line":"Kid Krow","Crush Culture":"Kid Krow","Greek God":"Kid Krow","Generation Why":"Kid Krow","Affluenza":"Kid Krow","Checkmate":"Kid Krow","The King":"Kid Krow","Idle Town":"EPs","Online Love":"EPs","Can We Be Friends?":"EPs","Grow":"EPs","Fainted Love":"EPs","Best Friend":"EPs","Killing Me":"EPs","Eye Of The Night":"EPs","Holidays":"EPs","Boys & Girls":"EPs","People Watching":"Superache","Astronomy":"Superache","Lookalike":"Superache","Telepath":"Superache","Disaster":"Superache","Jigsaw":"Superache","Overdrive":"Superache","The Story":"Superache","Never Ending Song":"Superache","Little League":"Superache","Summer Child":"Superache","Bourgeoisieses":"Superache","Lonely Dancers":"Superache","Movies":"Superache","Memories":"Found Heaven","The Cut That Always Bleeds":"Found Heaven","The Exit":"Found Heaven","Vodka Cranberry":"Found Heaven","Fight or Flight":"Found Heaven","Yours":"Found Heaven","Winner":"Found Heaven","Comfort Crowd":"Found Heaven","The Other Side":"Found Heaven","Found Heaven":"Found Heaven","Footnote":"Found Heaven","Actor":"Wishbone","Eleven Eleven":"Wishbone","Caramel":"Wishbone","Nauseous":"Wishbone","My World":"Wishbone","Romeo":"Wishbone","Care":"Wishbone","Connell":"Wishbone","Sunset Tower":"Wishbone","Class Clown":"Wishbone","The Best":"Wishbone","Door":"Wishbone","Moths":"Wishbone","House That Always Rains":"Wishbone","Do I Dare":"Wishbone","This Song":"Wishbone","Alley Rose":"Wishbone","Miss You":"Wishbone","Bed Rest":"Wishbone","The Final Fight":"Wishbone","Forever With Me":"Wishbone",
+};
+
+const ALBUM_COLORS = {"Kid Krow":"#7ec8a0","Superache":"#c8b4e8","Found Heaven":"#f4b8d4","Wishbone":"#f4d4a8","EPs":"#88c4e8","Outros":"#9b9b9b"};
+
+function getAlbum(title) {
+  return ALBUM_MAP[title] || ALBUM_MAP[title.replace(/[()]/g,'')] || "Outros";
+}
+function getColor(song) { return ALBUM_COLORS[song.album] || "#c8b4e8"; }
+
+let state = { view:"dashboard", songs:[], selectedId:null, tab:"all", search:"", syncing:false, lastSync:null };
+
+function loadData() {
+  try {
+    const d = localStorage.getItem(STORAGE_KEY);
+    if (d) {
+      const parsed = JSON.parse(d);
+      state.songs = parsed.songs || [];
+      state.lastSync = parsed.lastSync || null;
+    }
+  } catch {}
+}
+
+function saveData() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ songs: state.songs, lastSync: state.lastSync }));
+  } catch {}
+}
+
+// ── SYNC ──────────────────────────────────────────────────────────────────
+async function syncStreams(force = false) {
+  if (state.syncing) return;
+
+  // Don't sync if already synced today (unless forced)
+  if (!force && state.lastSync === TODAY) {
+    showToast("Já sincronizado hoje! ✦");
+    return;
+  }
+
+  state.syncing = true;
+  renderSyncBar();
+
+  try {
+    const res = await fetch("/.netlify/functions/streams");
+    if (!res.ok) throw new Error("Erro na função");
+    const data = await res.json();
+    if (!data.songs || !data.songs.length) throw new Error("Sem dados");
+
+    let updated = 0;
+    data.songs.forEach(incoming => {
+      const existing = state.songs.find(s => s.title.toLowerCase() === incoming.title.toLowerCase());
+      if (existing) {
+        const lastEntry = existing.history[existing.history.length - 1];
+        // Only add if it's a new day or new streams count
+        if (!lastEntry || lastEntry.date !== TODAY || lastEntry.streams !== incoming.streams) {
+          existing.history = [...existing.history.filter(h => h.date !== TODAY), { date: TODAY, streams: incoming.streams }]
+            .sort((a,b) => a.date.localeCompare(b.date));
+          existing.defaultDaily = incoming.daily;
+          updated++;
+        }
+      } else {
+        // New song not in our list yet
+        state.songs.push({
+          id: Date.now() + Math.random(),
+          title: incoming.title,
+          album: getAlbum(incoming.title),
+          history: [{ date: TODAY, streams: incoming.streams }],
+          defaultDaily: incoming.daily,
+        });
+        updated++;
+      }
+    });
+
+    state.lastSync = TODAY;
+    saveData();
+    state.syncing = false;
+    render();
+    showToast(`✦ ${updated} músicas atualizadas!`);
+  } catch (err) {
+    state.syncing = false;
+    renderSyncBar();
+    showToast("Erro ao sincronizar. Tente novamente.");
+  }
+}
+
+// ── HELPERS ───────────────────────────────────────────────────────────────
+function fmt(n) {
+  n = Number(n);
+  if (n >= 1e9) return (n/1e9).toFixed(3).replace(/\.?0+$/,'')+"B";
+  if (n >= 1e6) return (n/1e6).toFixed(1)+"M";
+  if (n >= 1e3) return (n/1e3).toFixed(1)+"K";
+  return n.toLocaleString("pt-BR");
+}
+function fmtFull(n) { return Number(n).toLocaleString("pt-BR"); }
+function getLatest(s) { return s.history.length ? s.history[s.history.length-1].streams : 0; }
+function getGain(s) { if(s.history.length<2) return null; return getLatest(s)-s.history[s.history.length-2].streams; }
+function getMilestone(n) {
+  const ms=[2e9,1e9,500e6,250e6,100e6,50e6,10e6,1e6];
+  const lb=["2B","1B","500M","250M","100M","50M","10M","1M"];
+  for(let i=0;i<ms.length;i++) if(n>=ms[i]) return lb[i]+" ✦";
+  return null;
+}
+
+let toastT = null;
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove("show"),2800);
+}
+
+function sparkline(song, w=70, h=28) {
+  const data = song.history.map(h=>h.streams);
+  if(data.length<2) return `<svg width="${w}" height="${h}"></svg>`;
+  const min=Math.min(...data),max=Math.max(...data),range=max-min||1;
+  const pts=data.map((v,i)=>`${(i/(data.length-1))*w},${h-((v-min)/range)*h}`).join(" ");
+  const lx=w,ly=h-((data[data.length-1]-min)/range)*h;
+  const c=getColor(song);
+  return `<svg width="${w}" height="${h}" style="overflow:visible"><polyline points="${pts}" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.8"/><circle cx="${lx}" cy="${ly}" r="3" fill="${c}"/></svg>`;
+}
+
+function barChart(song) {
+  const data = song.history.slice(-12);
+  if(data.length<2) return "";
+  const gains = data.map((d,i)=>i===0?0:d.streams-data[i-1].streams);
+  const maxG = Math.max(...gains.slice(1),1);
+  const c = getColor(song);
+  const bars = gains.slice(1).map((g,i)=>{
+    const h=Math.max(2,Math.round((g/maxG)*56));
+    return `<div class="bar-col"><div class="bar" style="height:${h}px;background:${c}99"></div><div class="bar-date">${data[i+1].date.slice(5)}</div></div>`;
+  }).join("");
+  return `<div class="bar-chart-wrap"><div class="section-label">Streams ganhos por dia</div><div class="bar-chart">${bars}</div></div>`;
+}
+
+function esc(str){return String(str).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+
+// ── RENDER ────────────────────────────────────────────────────────────────
+function render() {
+  const title = document.getElementById("header-title");
+  const btnWrap = document.getElementById("header-btn");
+  const main = document.getElementById("main");
+  if(state.view==="dashboard") {
+    title.textContent="Stream Tracker";
+    btnWrap.innerHTML=`<button class="btn-primary" onclick="goAdd()">+ Adicionar</button>`;
+    renderDashboard(main);
+  } else if(state.view==="add") {
+    title.textContent="Nova Música";
+    btnWrap.innerHTML=`<button class="btn-back" onclick="goBack()">← Voltar</button>`;
+    renderAdd(main);
+  } else if(state.view==="detail") {
+    const song=state.songs.find(s=>s.id===state.selectedId);
+    title.textContent=song?song.title:"";
+    btnWrap.innerHTML=`<button class="btn-back" onclick="goBack()">← Voltar</button>`;
+    renderDetail(main,song);
+  }
+  window.scrollTo(0,0);
+}
+
+function renderSyncBar() {
+  const bar = document.getElementById("sync-bar");
+  if (!bar) return;
+  const synced = state.lastSync === TODAY;
+  bar.innerHTML = `
+    <div class="sync-info">
+      ${state.syncing
+        ? `<strong><span class="spin">↻</span> Sincronizando...</strong>`
+        : synced
+          ? `<strong>✓ Atualizado hoje</strong> — ${TODAY}`
+          : `<strong>Não sincronizado hoje</strong>`
+      }
+    </div>
+    <button class="btn-sync" onclick="syncStreams(true)" ${state.syncing?'disabled':''}>
+      ${state.syncing ? '...' : '↻ Sync'}
+    </button>`;
+}
+
+function renderDashboard(el) {
+  const total = state.songs.reduce((s,x)=>s+getLatest(x),0);
+  const totalDaily = state.songs.reduce((s,x)=>s+(x.defaultDaily||0),0);
+  const albums = [...new Set(state.songs.map(s=>s.album))].filter(Boolean);
+
+  let filtered = [...state.songs].sort((a,b)=>getLatest(b)-getLatest(a));
+  if(state.tab!=="all") filtered=filtered.filter(s=>s.album===state.tab);
+  if(state.search) filtered=filtered.filter(s=>s.title.toLowerCase().includes(state.search.toLowerCase()));
+
+  const tabs = ["all",...albums].map(t=>
+    `<button class="tab${state.tab===t?' active':''}" onclick="setTab('${esc(t)}')">${t==="all"?"Todas":t}</button>`
+  ).join("");
+
+  const cards = filtered.map((song,i)=>{
+    const latest=getLatest(song);
+    const gain=getGain(song);
+    const c=getColor(song);
+    const milestone=getMilestone(latest);
+    const gainHtml = gain!==null
+      ? `<div class="song-daily" style="color:${gain>=0?'#7ec8a0':'#e88888'}">${gain>=0?'+':''}${fmt(gain)}/dia</div>`
+      : `<div class="song-daily" style="color:#444">+${fmt(song.defaultDaily||0)}/dia</div>`;
+    return `<div class="song-card" onclick="goDetail(${song.id})" style="--c:${c}">
+      <style>.song-card[onclick="goDetail(${song.id})"]:before{background:${c}}</style>
+      <div class="song-rank">${i+1}</div>
+      <div class="song-info">
+        <div class="song-title">${esc(song.title)}</div>
+        <div class="song-album">${esc(song.album||"")}</div>
+        ${milestone?`<div class="milestone-badge">${milestone}</div>`:''}
+      </div>
+      <div class="song-right">
+        <div class="song-streams" style="color:${c}">${fmt(latest)}</div>
+        ${gainHtml}
+      </div>
+    </div>`;
+  }).join("") || `<div style="text-align:center;padding:40px 20px;color:var(--muted)">Nenhuma música encontrada.</div>`;
+
+  el.innerHTML = `
+    <div id="sync-bar" class="sync-bar"></div>
+    <div class="hero">
+      <div class="hero-label">Total de streams</div>
+      <div class="hero-number">${fmt(total)}</div>
+      <div class="hero-sub">${fmtFull(total)} streams • ${state.songs.length} músicas</div>
+      <div class="hero-row">
+        <div class="hero-stat">
+          <div class="hero-stat-label">Streams/dia (est.)</div>
+          <div class="hero-stat-value">+${fmt(totalDaily)}</div>
+        </div>
+        <div class="hero-stat">
+          <div class="hero-stat-label">Acima de 1B</div>
+          <div class="hero-stat-value">${state.songs.filter(s=>getLatest(s)>=1e9).length} músicas</div>
+        </div>
+      </div>
+    </div>
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input id="search-input" placeholder="Buscar música..." value="${esc(state.search)}" oninput="setSearch(this.value)" autocomplete="off"/>
+    </div>
+    <div class="tabs">${tabs}</div>
+    ${cards}
+    <div class="footer-credit">desenvolvido por <span>@conangraybrasil</span> 🌙</div>`;
+
+  renderSyncBar();
+
+  // Auto-sync on first load if never synced today
+  if (!state.lastSync || state.lastSync !== TODAY) {
+    setTimeout(() => syncStreams(), 600);
+  }
+}
+
+function renderAdd(el) {
+  el.innerHTML = `
+    <div style="max-width:400px">
+      <p class="add-desc">Adicione uma música manualmente. As músicas principais já são atualizadas pelo sync automático.</p>
+      <div class="add-field"><label>Nome da música *</label><input id="f-title" placeholder="ex: Jigsaw" autocomplete="off"/></div>
+      <div class="add-field"><label>Álbum</label><input id="f-album" placeholder="ex: Superache" autocomplete="off"/></div>
+      <div class="add-field"><label>Streams atuais *</label><input id="f-streams" placeholder="ex: 80.808.529" inputmode="numeric" autocomplete="off"/></div>
+      <button class="btn-save" onclick="submitAdd()" style="margin-top:8px">Adicionar Música</button>
+    </div>`;
+}
+
+function renderDetail(el, song) {
+  if(!song){el.innerHTML="";return;}
+  const latest=getLatest(song);
+  const gain=getGain(song);
+  const c=getColor(song);
+  const gainVal=gain!==null?(gain>=0?"+":"")+fmt(gain):"—";
+  const milestone=getMilestone(latest);
+  const histRows=[...song.history].reverse().map((h,i,arr)=>{
+    const prev=arr[i+1];
+    const diff=prev?h.streams-prev.streams:null;
+    const diffHtml=diff!==null?`<div class="history-diff" style="color:${diff>=0?'#7ec8a0':'#e88888'}">${diff>=0?'+':''}${fmt(diff)}</div>`:'';
+    return `<div class="history-item"><div class="history-date">${h.date}</div><div class="history-right"><div class="history-streams">${fmt(h.streams)}</div>${diffHtml}</div></div>`;
+  }).join("");
+
+  el.innerHTML = `
+    <div style="margin-bottom:16px;padding:14px 16px;background:var(--card);border:1px solid var(--border);border-radius:12px;border-left:4px solid ${c}">
+      <div style="font-size:11px;color:var(--muted)">${esc(song.album||"")}</div>
+      <div style="font-size:24px;font-weight:900;letter-spacing:-1px;color:${c};margin-top:2px">${fmt(latest)}</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:2px">${fmtFull(latest)} streams</div>
+      ${milestone?`<div class="milestone-badge" style="margin-top:8px">${milestone}</div>`:''}
+    </div>
+    <div class="stats-row">
+      <div class="stat-box"><div class="stat-label">Último ganho</div><div class="stat-value" style="color:${c};font-size:16px">${gainVal}</div><div class="stat-sub">${gain!==null?'streams':'2 registros'}</div></div>
+      <div class="stat-box"><div class="stat-label">Média diária</div><div class="stat-value" style="color:${c};font-size:16px">+${fmt(song.defaultDaily||0)}</div><div class="stat-sub">estimado</div></div>
+      <div class="stat-box"><div class="stat-label">Registros</div><div class="stat-value" style="color:${c};font-size:16px">${song.history.length}</div><div class="stat-sub">dias</div></div>
+    </div>
+    ${barChart(song)}
+    <div class="update-box">
+      <div class="section-label">Atualizar manualmente</div>
+      <div class="input-row">
+        <div><div class="field-label">Data</div><input type="date" id="u-date" value="${TODAY}"/></div>
+        <div><div class="field-label">Streams totais</div><input id="u-streams" placeholder="ex: 2.330.000.000" inputmode="numeric" autocomplete="off"/></div>
+      </div>
+      <button class="btn-save" onclick="submitUpdate(${song.id})">Salvar</button>
+    </div>
+    <div style="margin-top:20px">
+      <div class="section-label">Histórico</div>
+      ${histRows||'<div style="color:var(--muted);font-size:13px;padding:10px 0">Nenhum registro ainda.</div>'}
+    </div>
+    <button class="btn-delete" onclick="deleteSong(${song.id})">Remover música</button>`;
+}
+
+// ── ACTIONS ───────────────────────────────────────────────────────────────
+function goAdd(){state.view="add";render();}
+function goBack(){state.view="dashboard";render();}
+function goDetail(id){state.selectedId=id;state.view="detail";render();}
+function setTab(t){state.tab=t;render();}
+function setSearch(v){state.search=v;renderDashboard(document.getElementById("main"));}
+
+function submitAdd(){
+  const title=document.getElementById("f-title")?.value?.trim();
+  const album=document.getElementById("f-album")?.value?.trim()||"Outros";
+  const streams=Number((document.getElementById("f-streams")?.value||"").replace(/\D/g,""));
+  if(!title||!streams){showToast("Preencha nome e streams!");return;}
+  state.songs.push({id:Date.now(),title,album,history:[{date:TODAY,streams}],defaultDaily:0});
+  saveData();state.view="dashboard";render();
+  showToast(`"${title}" adicionada!`);
+}
+
+function submitUpdate(id){
+  const streams=Number((document.getElementById("u-streams")?.value||"").replace(/\D/g,""));
+  const date=document.getElementById("u-date")?.value;
+  if(!streams||!date){showToast("Preencha os campos!");return;}
+  state.songs=state.songs.map(s=>{
+    if(s.id!==id)return s;
+    const history=[...s.history.filter(h=>h.date!==date),{date,streams}].sort((a,b)=>a.date.localeCompare(b.date));
+    const gain=history.length>1?streams-history[history.length-2].streams:s.defaultDaily;
+    return{...s,history,defaultDaily:Math.max(0,gain)};
+  });
+  saveData();render();showToast("Atualizado! ✦");
+}
+
+function deleteSong(id){
+  if(!confirm("Remover essa música?"))return;
+  state.songs=state.songs.filter(s=>s.id!==id);
+  saveData();state.view="dashboard";render();showToast("Removida.");
+}
+
+loadData();
+render();
+</script>
+</body>
+</html>
